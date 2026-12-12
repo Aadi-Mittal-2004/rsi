@@ -1,3 +1,7 @@
+import ChoiceMenu from "@/components/ChoiceMenu";
+import { useStoneMarket } from "@/hooks/useStoneMarket";
+import { PRICING_LINKS } from "@/data/stoneFormats";
+import { marketNames } from "@/data/marketNames";
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import PageTransition from "@/components/PageTransition";
@@ -93,6 +97,14 @@ const CONFIG = {
 };
 
 const Pricing = () => {
+  const { market } = useStoneMarket();
+  function localVariety(type: string, id: string, fallback: string) {
+    const key = Object.keys(PRICING_LINKS).find(key => {
+      const link = PRICING_LINKS[key];
+      return link.type === type && link.varietyId === id;
+    });
+    return (key && (marketNames[key]?.markets?.[market] ?? marketNames[key]?.defaultName)) || fallback;
+  }
   const [category, setCategory] = useState<StoneCategory>("quartzite");
 
   // ─── Per-category finish state (for pricing table) ───
@@ -172,7 +184,7 @@ const Pricing = () => {
         `Hi! I'd like a quote for the following order:\n\n${quoteItems
           .map(
             (item, i) =>
-              `${i + 1}. ${item.stoneName} ${CATEGORY_LABELS[item.category]} — ${item.sizeLabel}cm, ${item.finishLabel} finish — ${item.quantity} sq ft @ ${formatUSD(item.pricePerSqFt)}/sq ft = ${formatUSD(item.totalPrice)}`
+              `${i + 1}. ${localVariety(item.category, item.stoneId, item.stoneName + " " + CATEGORY_LABELS[item.category])} — ${item.sizeLabel}cm, ${item.finishLabel} finish — ${item.quantity} sq ft @ ${formatUSD(item.pricePerSqFt)}/sq ft = ${formatUSD(item.totalPrice)}`
           )
           .join("\n")}\n\nTotal: ${quoteTotalSqFt.toLocaleString()} sq ft — ${formatUSD(quoteTotalPrice)}\n\nCould you confirm availability and share a final quote?`
       )
@@ -387,7 +399,7 @@ const Pricing = () => {
                         <td className="py-4 px-4 border-b border-border/50">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm text-foreground tracking-wide">
-                              {stone.name}
+                              {localVariety(category, stone.id, stone.name)}
                             </span>
                             {stone.tag && (
                               <span className="text-[9px] tracking-[0.15em] uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium">
@@ -468,35 +480,15 @@ const Pricing = () => {
                     <label className="block text-xs tracking-[0.2em] uppercase text-muted-foreground mb-2 font-medium">
                       Stone Variety
                     </label>
-                    <select
-                      id="quote-stone"
-                      value={quoteStone}
-                      onChange={(e) => setQuoteStone(e.target.value)}
-                      className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all"
-                    >
-                      {quoteStoneVarieties.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name} {s.tag ? `(${s.tag})` : ""}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceMenu id="quote-stone" label="Stone Variety" value={quoteStone} onChange={setQuoteStone}
+                      options={quoteStoneVarieties.map(s => ({ id: s.id, label: localVariety(quoteCategory, s.id, s.name) + (s.tag ? " (" + s.tag + ")" : "") }))} />
                   </div>
                   <div>
                     <label className="block text-xs tracking-[0.2em] uppercase text-muted-foreground mb-2 font-medium">
                       Finish
                     </label>
-                    <select
-                      id="quote-finish"
-                      value={quoteFinish}
-                      onChange={(e) => setQuoteFinish(e.target.value)}
-                      className="w-full px-4 py-3 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all"
-                    >
-                      {quoteFinishOptions.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
+                    <ChoiceMenu id="quote-finish" label="Finish" value={quoteFinish} onChange={setQuoteFinish}
+                      options={quoteFinishOptions.map(({ id, label }) => ({ id, label }))} />
                   </div>
                 </div>
 
@@ -590,7 +582,7 @@ const Pricing = () => {
                             <span className="text-xs text-muted-foreground/50 font-mono w-5 shrink-0">{idx + 1}.</span>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-semibold text-foreground truncate">
-                                {item.stoneName}
+                                {localVariety(item.category, item.stoneId, item.stoneName)}
                                 <span className="font-normal text-muted-foreground ml-1.5">
                                   {CATEGORY_LABELS[item.category]}
                                 </span>

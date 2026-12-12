@@ -1,3 +1,5 @@
+import { displayName } from '@/lib/catalogue';
+import { useStoneMarket } from '@/hooks/useStoneMarket';
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -33,6 +35,7 @@ function getLowestPrice(productId: string): number | null {
 }
 
 const StoneComparison = () => {
+  const { market } = useStoneMarket();
   const { slug } = useParams<{ slug: string }>();
 
   const pageData = useMemo(() => {
@@ -56,7 +59,9 @@ const StoneComparison = () => {
     );
   }
 
-  const { pair, productA, productB } = pageData;
+  const { pair } = pageData;
+  const productA = { ...pageData.productA, name: displayName(pageData.productA, market) };
+  const productB = { ...pageData.productB, name: displayName(pageData.productB, market) };
   const specsA = getSpecsForStone(productA.id, productA.category);
   const specsB = getSpecsForStone(productB.id, productB.category);
   const finishesA = getStoneFinishes(productA.id, productA.category);
@@ -126,9 +131,9 @@ const StoneComparison = () => {
           <div className="grid grid-cols-2 gap-4 mb-12">
             {[productA, productB].map(p => (
               <Link key={p.id} to={`/products/${p.id}`} className="group border border-border rounded-lg overflow-hidden hover:border-accent/40 transition-all">
-                {p.image && <img src={p.image} alt={p.name} className="w-full h-48 md:h-64 object-cover" />}
+                {p.image && <img src={p.image} alt={displayName(p, market)} className="w-full h-48 md:h-64 object-cover" />}
                 <div className="p-4 text-center">
-                  <p className="font-semibold group-hover:text-accent transition-colors">{p.name}</p>
+                  <p className="font-semibold group-hover:text-accent transition-colors">{displayName(p, market)}</p>
                   <p className="text-xs text-muted-foreground capitalize mt-1">{p.category}</p>
                 </div>
               </Link>

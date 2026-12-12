@@ -10,6 +10,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent",
+        quote: "btn-cta-hover border border-transparent bg-accent text-[#F7F5F3] font-semibold hover:bg-accent/90 motion-reduce:transition-none motion-reduce:hover:before:animate-none",
+        whatsapp: "btn-whatsapp-anim border bg-transparent font-semibold [--whatsapp-text:#009655] dark:[--whatsapp-text:#25D366] motion-reduce:transition-none motion-reduce:hover:animate-none",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline: "border border-border bg-transparent text-foreground hover:border-foreground hover:bg-transparent",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",

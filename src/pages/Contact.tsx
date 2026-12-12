@@ -1,9 +1,11 @@
+import ChoiceMenu from "@/components/ChoiceMenu";
 import { useState, useEffect, FormEvent } from "react";
-import { useLocation } from "react-router-dom";
-import { MapPin, Phone, Mail, Send, CheckCircle, AlertCircle, ArrowRight, ArrowLeft, ChevronRight, Gem, Landmark, Mountain, Layers, Sparkles, CircleHelp } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { MapPin, Phone, Mail, Send, CheckCircle, AlertCircle, ArrowRight, ArrowLeft, ChevronRight, Gem, Landmark, Mountain, Layers, CircleHelp } from "lucide-react";
 import PageTransition from "@/components/PageTransition";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
+import type { ProductEnquiryDraft } from "@/lib/productShare";
 
 const WEB3FORMS_ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
 
@@ -26,31 +28,33 @@ const quantityOptions = [
 
 const Contact = () => {
   const location = useLocation();
-  const [currentStep, setCurrentStep] = useState(1);
+  const [draft, setDraft] = useState<ProductEnquiryDraft | undefined>(location.state?.productRequest);
+  const [currentStep, setCurrentStep] = useState(draft ? 3 : 1);
   const totalSteps = 3;
 
   useEffect(() => {
-    if (location.hash) {
-      const el = document.querySelector(location.hash);
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
-      }
-    }
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) return;
+    const timer = window.setTimeout(() => {
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+    }, 300);
+    return () => window.clearTimeout(timer);
   }, [location.hash]);
 
   // Multi-step form data
   const [formData, setFormData] = useState({
-    stoneType: "",
-    quantity: "",
+    stoneType: draft?.name ?? "",
+    quantity: draft?.sample ? quantityOptions[0].label : "",
     name: "",
     email: "",
     phone: "",
     country: "",
-    message: "",
+    message: draft?.message ?? "",
   });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
@@ -65,6 +69,7 @@ const Contact = () => {
     }
 
     setStatus("sending");
+    const quantity = formData.quantity || "To be confirmed";
 
     try {
       const res = await fetch("https://api.web3forms.com/submit", {
@@ -72,13 +77,13 @@ const Contact = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `New Quote Request: ${formData.stoneType} — ${formData.quantity}`,
+          subject: `New ${draft?.sample ? "Sample" : "Quote"} Request: ${formData.stoneType} — ${quantity}`,
           name: formData.name,
           email: formData.email,
           phone: formData.phone,
           country: formData.country,
           stone_type: formData.stoneType,
-          quantity: formData.quantity,
+          quantity,
           message: formData.message,
         }),
       });
@@ -102,6 +107,41 @@ const Contact = () => {
 
   const inputClasses =
     "w-full bg-transparent border border-border rounded-sm px-4 py-3 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-all duration-300 text-sm tracking-wide";
+
+  const phoneField = (
+    <div>
+      <label htmlFor="phone" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
+        Phone / WhatsApp
+      </label>
+      <input
+        id="phone"
+        name="phone"
+        autoComplete="tel"
+        type="tel"
+        placeholder="+1 XXX XXX XXXX"
+        value={formData.phone}
+        onChange={handleChange}
+        className={inputClasses}
+      />
+    </div>
+  );
+
+  const notesField = (
+    <div>
+      <label htmlFor="message" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
+        Specifications (optional)
+      </label>
+      <textarea
+        id="message"
+        name="message"
+        rows={draft ? 5 : 3}
+        placeholder="Size, thickness, finish, quantity in sq.m..."
+        value={formData.message}
+        onChange={handleChange}
+        className={`${inputClasses} resize-none`}
+      />
+    </div>
+  );
 
   const stepVariants = {
     enter: { opacity: 0, x: 30 },
@@ -178,19 +218,18 @@ const Contact = () => {
           </div>
 
           {/* Form + Map Section */}
-          <div id="query-form" className="grid lg:grid-cols-2 gap-16 lg:gap-24 max-w-5xl mx-auto pb-16">
+          <div id="query-form" className="grid scroll-mt-[calc(var(--banner-height,0px)+5.75rem)] lg:grid-cols-2 gap-16 lg:gap-24 max-w-5xl mx-auto pb-16">
             {/* Multi-Step Query Form */}
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold mb-2 tracking-wide">
-                Request a Quote
+              <h2 className={`text-2xl md:text-3xl font-bold mb-2 tracking-wide ${draft ? "pb-1 pt-0" : ""}`}>
+                {draft?.sample ? "Request a Sample" : "Request a Quote"}
               </h2>
-              <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-                Tell us the stone type, quantity, and destination, we'll send you a detailed
-                quote with FOB pricing within 24 hours.
-              </p>
+              {!draft && <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
+                Tell us the stone type, quantity, and destination, we'll send you a detailed quote with FOB pricing within 24 hours.
+              </p>}
 
               {/* Progress Steps */}
-              <div className="flex items-center gap-2 mb-10">
+              {!draft && <div className="flex items-center gap-2 mb-10">
                 {[1, 2, 3].map((step) => (
                   <div key={step} className="flex items-center gap-2">
                     <div
@@ -216,7 +255,7 @@ const Contact = () => {
                 <span className="ml-3 text-xs text-muted-foreground">
                   Step {currentStep} of {totalSteps}
                 </span>
-              </div>
+              </div>}
 
               {status === "success" ? (
                 <motion.div
@@ -227,11 +266,11 @@ const Contact = () => {
                   <div className="w-16 h-16 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6">
                     <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
                   </div>
-                  <h3 className="text-2xl font-bold mb-2">Quote Request Received!</h3>
+                  <h3 className="text-2xl font-bold mb-2">{draft?.sample ? "Sample Request Received!" : "Quote Request Received!"}</h3>
                   <p className="text-muted-foreground mb-8">
                     Thank you, {formData.name}. We have received your request for{" "}
-                    <span className="text-accent">{formData.stoneType}</span>. We will send you a detailed
-                    FOB quote to <strong>{formData.email}</strong> within 24 hours.
+                    <span className="text-accent">{formData.stoneType}</span>.{" "}
+                    {draft?.sample ? "We'll email you to confirm sample availability and delivery." : "We will email your FOB quote within 24 hours."}
                   </p>
                   <Button
                     onClick={() => {
@@ -245,6 +284,7 @@ const Contact = () => {
                         message: "",
                       });
                       setCurrentStep(1);
+                      setDraft(undefined);
                       setStatus("idle");
                     }}
                     className="bg-accent text-[#F7F5F3] hover:bg-accent/90 px-8 py-3 rounded-full"
@@ -370,10 +410,21 @@ const Contact = () => {
                       exit="exit"
                       transition={{ duration: 0.2 }}
                     >
-                      <h3 className="text-lg font-semibold mb-1">Almost done — where should we send the quote?</h3>
-                      <p className="text-xs text-muted-foreground mb-6">
-                        <span className="text-accent font-medium">{formData.stoneType}</span> · {formData.quantity}
-                      </p>
+                      {draft ? (
+                        <div className="mb-5 mt-4 border border-foreground/15 bg-foreground/[.045] px-3 py-2 shadow-sm backdrop-blur-md">
+                          <Link to={draft.path} state={{ catalogue: draft.catalogue }} className="inline-flex min-h-8 items-center gap-2 text-sm hover:underline">
+                            <ArrowLeft size={15} className="shrink-0" /> {draft.name}
+                          </Link>
+                          {draft.selectionLabel && <p className="pb-1 pl-[23px] text-xs text-muted-foreground">{draft.selectionLabel}</p>}
+                        </div>
+                      ) : (
+                        <>
+                          <h3 className="text-lg font-semibold mb-1">Almost done — where should we send the quote?</h3>
+                          <p className="text-xs text-muted-foreground mb-6">
+                            <span className="text-accent font-medium">{formData.stoneType}</span> · {formData.quantity}
+                          </p>
+                        </>
+                      )}
 
                       <div className="space-y-5">
                         <div className="grid sm:grid-cols-2 gap-5">
@@ -384,6 +435,7 @@ const Contact = () => {
                             <input
                               id="name"
                               name="name"
+                              autoComplete="name"
                               type="text"
                               required
                               placeholder="Your full name"
@@ -399,6 +451,7 @@ const Contact = () => {
                             <input
                               id="email"
                               name="email"
+                              autoComplete="email"
                               type="email"
                               required
                               placeholder="you@example.com"
@@ -409,21 +462,8 @@ const Contact = () => {
                           </div>
                         </div>
 
-                        <div className="grid sm:grid-cols-2 gap-5">
-                          <div>
-                            <label htmlFor="phone" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
-                              Phone / WhatsApp
-                            </label>
-                            <input
-                              id="phone"
-                              name="phone"
-                              type="tel"
-                              placeholder="+1 XXX XXX XXXX"
-                              value={formData.phone}
-                              onChange={handleChange}
-                              className={inputClasses}
-                            />
-                          </div>
+                        <div className={draft ? "" : "grid sm:grid-cols-2 gap-5"}>
+                          {!draft && phoneField}
                           <div>
                             <label htmlFor="country" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
                               Destination Country <span className="text-accent">*</span>
@@ -431,6 +471,7 @@ const Contact = () => {
                             <input
                               id="country"
                               name="country"
+                              autoComplete="country-name"
                               type="text"
                               required
                               placeholder="e.g. United Kingdom"
@@ -441,24 +482,31 @@ const Contact = () => {
                           </div>
                         </div>
 
-                        <div>
-                          <label htmlFor="message" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
-                            Specifications (optional)
-                          </label>
-                          <textarea
-                            id="message"
-                            name="message"
-                            rows={3}
-                            placeholder="Size, thickness, finish, quantity in sq.m..."
-                            value={formData.message}
-                            onChange={handleChange}
-                            className={`${inputClasses} resize-none`}
-                          />
-                        </div>
+                        {draft ? (
+                          <details className="border border-foreground/15 bg-foreground/[.035] px-3">
+                            <summary className="min-h-11 cursor-pointer py-3 text-sm">Quantity and additional details (optional)</summary>
+                            <div className="space-y-4 pb-4">
+                              {phoneField}
+                              {draft && !draft.sample && (
+                                <div>
+                                  <label htmlFor="quantity" className="block text-xs font-medium tracking-widest uppercase text-muted-foreground mb-2">
+                                    Estimated quantity (optional)
+                                  </label>
+                                  <ChoiceMenu id="quantity" label="Estimated quantity" value={formData.quantity}
+                                    onChange={quantity => setFormData(prev => ({ ...prev, quantity }))}
+                                    options={[{ id: "", label: "Still deciding" }, ...quantityOptions
+                                      .filter(option => option.id !== "sample")
+                                      .map(({ label }) => ({ id: label, label }))]} />
+                                </div>
+                              )}
+                              {notesField}
+                            </div>
+                          </details>
+                        ) : notesField}
                       </div>
 
                       <div className="flex gap-3 mt-8">
-                        <Button
+                        {!draft && <Button
                           type="button"
                           variant="outline"
                           onClick={() => setCurrentStep(2)}
@@ -466,11 +514,12 @@ const Contact = () => {
                         >
                           <ArrowLeft className="h-4 w-4 mr-2" />
                           Back
-                        </Button>
+                        </Button>}
                         <Button
                           type="submit"
                           disabled={status === "sending"}
-                          className="bg-accent text-[#F7F5F3] hover:bg-accent/90 px-8 py-6 text-sm font-semibold flex-1"
+                          variant={draft ? "quote" : "default"}
+                          className={`flex-1 px-8 py-6 text-sm font-semibold ${draft ? "" : "bg-accent text-[#F7F5F3] hover:bg-accent/90"}`}
                         >
                           {status === "sending" ? (
                             <>
@@ -483,7 +532,7 @@ const Contact = () => {
                           ) : (
                             <>
                               <Send className="h-4 w-4 mr-2" strokeWidth={1.5} />
-                              Get My Quote
+                              {draft?.sample ? "Send sample request" : draft ? "Send enquiry" : "Get My Quote"}
                             </>
                           )}
                         </Button>

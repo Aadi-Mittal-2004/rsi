@@ -16,21 +16,36 @@ export function getProductPricingConfig(type: string) {
   }
 }
 
-function getPublicPrice(productId: string | undefined, starting: boolean): number | null {
-  const link = productId ? getPricingLink(productId) : null;
-  const config = link ? getProductPricingConfig(link.type) : null;
+function pricingEntry(productId: string) {
+  const link = getPricingLink(productId);
+  if (!link) return null;
+
+  const config = getProductPricingConfig(link.type);
   const variety = config?.varieties.find(item => item.id === link.varietyId);
-  if (!variety || !config) return null;
-  const basePrices = variety.basePricesINR as Record<string, number>;
-  const base = starting
-    ? Math.min(...Object.values(basePrices))
-    : basePrices[config.sizes[config.sizes.length - 1].id];
-  const price = config.calcFn(base, config.finishes[0].id as never);
-  return Number.isFinite(price) && price > 0 ? price : null;
+  if (!config || !variety) return null;
+  return { config, prices: variety.basePricesINR as Record<string, number> };
 }
 
-/** Match the initial size and finish shown in the product's pricing calculator. */
-export const getDefaultProductPrice = (productId?: string) => getPublicPrice(productId, false);
+export function getSelectedProductOffer(productId: string, sizeId: string, finishId: string) {
+  const entry = pricingEntry(productId);
+  if (!entry) return null;
+  const { config, prices } = entry;
+  const size = config.sizes.find(item => item.id === sizeId);
+  const finish = config.finishes.find(item => item.id === finishId);
+  if (!size || !finish || !Number.isFinite(prices[size.id]) || prices[size.id] <= 0) return null;
 
-/** Match the visible "From" price on an application page. */
-export const getStartingProductPrice = (productId: string) => getPublicPrice(productId, true);
+  const price = config.calcFn(prices[size.id], finish.id as never);
+  return Number.isFinite(price) && price > 0 ? { price, size, finish } : null;
+}
+
+/** The starting rate is for the least expensive standard tile in the natural finish. */
+export function getStartingProductOffer(productId: string) {
+  const entry = pricingEntry(productId);
+  if (!entry) return null;
+
+  const { config, prices } = entry;
+  const size = config.sizes.reduce((best, option) => prices[option.id] < prices[best.id] ? option : best);
+  return getSelectedProductOffer(productId, size.id, config.finishes[0].id);
+}
+
+export const getStartingProductPrice = (productId: string) => getStartingProductOffer(productId)?.price ?? null;

@@ -126,7 +126,7 @@ const Home = () => {
       category: "slate",
     },
     {
-      name: "Veneer, Patterns & Panels",
+      name: "Stone Patterns & Panels",
       image: patternsImg,
       description: "Decorative stone panels, pebbles & patterns",
       category: "mosaic",
@@ -163,7 +163,7 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section - full bleed */}
-      <section className="sticky top-0 z-0 min-h-screen w-full relative" data-section-theme="dark">
+      <section className="sticky top-0 z-0 min-h-[100svh] w-full" data-section-theme="dark">
         {/* Background wrapper - overflow-hidden only here so Ken Burns doesn't spill */}
         <div className="absolute inset-0 overflow-hidden">
       <AnimatePresence mode="popLayout">
@@ -189,7 +189,7 @@ const Home = () => {
         <div className="absolute bottom-0 left-0 right-0 h-48 bg-gradient-to-t from-black/70 via-black/30 to-transparent pointer-events-none z-15" />
         </div>
 
-        <div className="relative z-20 flex flex-col justify-center items-start min-h-screen text-left px-8 md:px-16 lg:px-24 pt-20 pb-16 md:pb-20 animate-fade-in">
+        <div className="relative z-20 flex flex-col justify-center items-start min-h-[100svh] text-left px-5 sm:px-8 md:px-16 lg:px-24 pt-20 pb-24 animate-fade-in">
           <p className="uppercase tracking-[0.35em] font-medium text-[10px] md:text-xs text-white/80 mb-5 md:mb-5 elegant-fade-in" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.8)' }}>
             Zero Damage Packing · 43 Years · 20+ Countries
           </p>
@@ -199,15 +199,15 @@ const Home = () => {
           <p className="text-base md:text-lg text-white/90 max-w-xl elegant-fade-in leading-relaxed" style={{ animationDelay: '0.3s', textShadow: '0 1px 8px rgba(0,0,0,0.8)' }}>
             When you <em className="not-italic font-semibold text-white">choose Roop Stone Impex</em>, you eliminate the #1 risk in stone procurement — breakage, delays, and inconsistent quality.
           </p>
-          <div className="mt-8 md:mt-10 flex flex-col sm:flex-row gap-4 elegant-fade-in" style={{ animationDelay: '0.45s' }}>
+          <div className="mt-6 sm:mt-8 md:mt-10 flex flex-col sm:flex-row gap-3 sm:gap-4 elegant-fade-in" style={{ animationDelay: '0.45s' }}>
             <motion.div
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
             >
-              <Button asChild size="lg" className="btn-cta-hover bg-accent text-[#F7F5F3] hover:bg-accent/90 px-8 py-6 text-base font-semibold tracking-wide shadow-lg group">
-                <Link to="/contact#query-form">
-                  <span className="mr-2">Get a Free Quote</span>
+              <Button asChild size="lg" className="btn-cta-hover bg-accent text-[#F7F5F3] hover:bg-accent/90 px-4 sm:px-8 py-6 text-base font-semibold tracking-wide shadow-lg group">
+                <Link to="/products">
+                  <span className="mr-2">View Products &amp; Prices</span>
                   <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.5} />
                 </Link>
               </Button>
@@ -217,28 +217,31 @@ const Home = () => {
               whileTap={{ scale: 0.95 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
             >
-              <Button asChild size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:border-white/70 px-8 py-6 text-base font-semibold tracking-wide shadow-lg">
-                <a href="https://wa.me/917357923414?text=Hi%20-%20I%27d%20like%20to%20schedule%20a%20call%20about%20stone%20exports" target="_blank" rel="noopener noreferrer">
+              <Button asChild size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 hover:border-white/70 px-4 sm:px-8 py-6 text-base font-semibold tracking-wide shadow-lg">
+                <a href="https://wa.me/917357923414?text=Hello%2C%20I%20came%20across%20Roop%20Stone%20Impex%20and%20would%20like%20to%20know%20more%20about%20your%20natural%20stone%20range%20and%20wholesale%20pricing." target="_blank" rel="noopener noreferrer">
                   <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 mr-2">
                     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                   </svg>
-                  <span>Schedule a Call</span>
+                  <span>Chat on WhatsApp</span>
                 </a>
               </Button>
             </motion.div>
           </div>
         </div>
 
-        {/* Scroll Down Indicator - absolute at bottom edge of hero */}
-        <div
-          className="absolute bottom-3 inset-x-0 z-30 flex flex-col items-center cursor-pointer group"
+        <button
+          type="button"
+          className="absolute bottom-3 inset-x-0 mx-auto w-fit z-30 flex flex-col items-center gap-1 px-4 text-sm tracking-wide text-white/90 hover:text-white focus-visible:outline focus-visible:outline-white"
           onClick={() => {
-            document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' });
+            const section = collectionRef.current;
+            section?.focus({ preventScroll: true });
+            section?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
           }}
         >
-          <div className="w-px h-8 sm:h-10 bg-gradient-to-b from-transparent to-white/40 group-hover:to-white/70 transition-colors duration-300" />
-          <ChevronDown className="h-4 w-4 text-white/50 group-hover:text-white/80 transition-colors duration-300 animate-bounce mt-1" style={{ animationDuration: '2s' }} />
-        </div>
+          Explore Our Stones
+          <span className="h-4 w-px bg-gradient-to-b from-transparent to-white/70" />
+          <ChevronDown aria-hidden="true" className="size-4 motion-safe:animate-bounce" style={{ animationDuration: "2s" }} />
+        </button>
       </section>
 
 
@@ -265,10 +268,10 @@ const Home = () => {
         </div>
       </section>
       {/* Premium Collection */}
-      <section id="products-section" className="py-20 px-4 overflow-hidden" ref={collectionRef}>
+      <section id="products-section" tabIndex={-1} aria-labelledby="collection-title" className="py-20 px-4 overflow-hidden" ref={collectionRef}>
         <div className="container mx-auto">
           <motion.div className="text-center mb-12" style={{ y: collectionHeadingY }}>
-            <h2 className="text-4xl font-bold mb-4 relative inline-block">
+            <h2 id="collection-title" className="text-4xl font-bold mb-4 relative inline-block">
               Our Premium Collection
               <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-px bg-accent"></span>
             </h2>
@@ -278,79 +281,34 @@ const Home = () => {
             </p>
           </motion.div>
 
-          {/* Mobile: Swipeable carousel with scroll indicator */}
-          <div className="md:hidden">
-            <div className="flex gap-4 pb-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide px-4">
-              {products.map((product, index) => (
-                <motion.div
-                  key={product.name}
-                  initial={{ opacity: 0, x: 20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="w-[75vw] flex-shrink-0 snap-center"
-                >
-                <Link
-                  to={`/products?category=${product.category}`}
-                  className="group relative overflow-hidden aspect-square transition-shadow duration-500 border-2 border-transparent hover:border-accent/50 block h-full"
-                >
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent group-hover:from-black/70 group-hover:via-black/20 transition-all duration-500 flex flex-col justify-end p-6">
-                    <h3 className="text-white text-2xl font-bold mb-2 transition-colors duration-300">
-                      {product.name}
-                    </h3>
-                    <p className="text-muted-foreground text-sm">
-                      {product.description}
-                    </p>
-                  </div>
-                </Link>
-                </motion.div>
-              ))}
-            </div>
-            {/* Scroll indicator dots */}
-            <div className="flex justify-center gap-2 mt-2">
-              {products.map((_, index) => (
-                <div
-                  key={index}
-                  className="w-2 h-2 rounded-full bg-foreground/40"
-                />
-              ))}
-            </div>
-            <p className="text-center text-muted-foreground text-xs mt-2">← Swipe to browse →</p>
-          </div>
-
-          {/* Desktop: Grid layout */}
-          <motion.div className="hidden md:grid md:grid-cols-2 lg:grid-cols-5 gap-6" style={{ y: collectionCardsY }}>
+          <motion.div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-6 max-md:!transform-none" style={{ y: collectionCardsY }}>
             {products.map((product, index) => (
               <motion.div
                 key={product.name}
+                className={product.category === "mosaic" ? "col-span-2 md:col-span-1" : ""}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-50px" }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
               >
               <Link
+                data-wide={product.category === "mosaic"}
                 to={`/products?category=${product.category}`}
-                className="group relative overflow-hidden aspect-square transition-shadow duration-500 border-2 border-transparent hover:border-accent/50 block h-full"
+                className="group relative overflow-hidden aspect-square data-[wide=true]:aspect-[2/1] md:data-[wide=true]:aspect-square transition-shadow duration-500 border-2 border-transparent hover:border-accent/50 block w-full"
               >
                 <img
                   src={product.image}
-                  alt={product.name}
+                  alt=""
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent group-hover:from-black/70 group-hover:via-black/20 transition-all duration-500 flex flex-col justify-end p-6">
-                  <h3 className="text-white text-2xl font-bold mb-2 transition-colors duration-300">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent group-hover:from-black/70 group-hover:via-black/20 transition-all duration-500 flex flex-col justify-end p-2 sm:p-4 md:p-6 lg:p-3 xl:p-5">
+                  <h3 className="flex items-center justify-between gap-1 text-white text-sm min-[350px]:text-base sm:text-xl md:text-2xl lg:text-lg xl:text-xl 2xl:text-2xl font-bold md:mb-2 transition-colors duration-300">
                     {product.name}
+                    <ArrowRight aria-hidden="true" strokeWidth={1.5} className="size-4 shrink-0 md:absolute md:right-3 md:top-3 motion-safe:transition-transform group-hover:translate-x-0.5" />
                   </h3>
-                  <p className="text-white/80 text-sm">
+                  <p className="hidden md:block text-white/80 text-sm lg:text-xs xl:text-sm">
                     {product.description}
                   </p>
                 </div>
@@ -358,6 +316,11 @@ const Home = () => {
               </motion.div>
             ))}
           </motion.div>
+          <div className="mt-8 md:mt-16 text-center">
+            <Link to="/products" className="inline-flex min-h-11 items-center gap-2 border-b border-foreground text-sm font-semibold uppercase tracking-widest transition-colors hover:border-accent hover:text-accent">
+              View All Products <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 

@@ -26,8 +26,8 @@ export default function ReadingLanguageMenu({ language, options, article = false
           <ChevronDown size={14} className="text-muted-foreground" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-44 border-border/40 p-1.5 shadow-lg">
-        {options.map(option => <DropdownMenuItem asChild key={option.language} className="cursor-pointer px-3 py-2.5 focus:bg-muted focus:text-foreground">
+      <DropdownMenuContent align="end" sideOffset={6} className="w-44">
+        {options.map(option => <DropdownMenuItem asChild key={option.language} className="min-h-11 cursor-pointer rounded-none px-3 py-2.5 focus:bg-foreground/10 focus:text-foreground">
           <Link to={option.href} lang={option.language} hrefLang={option.language} aria-current={option.language === language ? 'page' : undefined} className="flex items-center justify-between gap-5">
             {names[option.language]}
             {option.language === language && <Check size={14} className="text-accent" aria-hidden="true" />}

@@ -1,17 +1,13 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 const ScrollToTop = () => {
-  const location = useLocation();
+  const { pathname, hash } = useLocation();
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    // Don't scroll to top when returning to products with a category filter
-    if (location.pathname === "/products" && params.has("category")) {
-      return;
-    }
-    window.scrollTo(0, 0);
-  }, [location.pathname, location.search]);
+  useLayoutEffect(() => {
+    // In-page filters keep their position. Anchored links handle their own target.
+    if (!hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname, hash]);
 
   return null;
 };

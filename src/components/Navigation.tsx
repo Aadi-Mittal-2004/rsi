@@ -1,31 +1,35 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/components/ThemeToggle";
+
+import { useSavedStones } from "@/hooks/useSavedStones";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+
+const SavedStones = lazy(() => import("@/components/SavedStones"));
 
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
+  const { saved } = useSavedStones();
+  const [listOpen, setListOpen] = useState(false);
 
   const links = [
     { href: "/", label: "Home" },
     { href: "/products", label: "Products" },
-    { href: "/pricing", label: "Pricing" },
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ];
 
-  // Links always visible on mobile (Priority+ pattern)
   const priorityLinks = [
-    { href: "/products", label: "Products" },
-    { href: "/contact", label: "Contact" },
+    { href: "/products?focus=search", label: "Search products", icon: (
+      <>
+        <circle cx="9.75" cy="9.75" r="6.9" />
+        <path d="m14.65 14.65 6.5 6.5" />
+        <path d="m16.3 16.3 5 5" strokeWidth="1.8" />
+      </>
+    ) },
   ];
-
-  // Remaining links shown only in mobile dropdown
-  const mobileDropdownLinks = links.filter(
-    (l) => !priorityLinks.some((p) => p.href === l.href)
-  );
 
   const isActive = (href: string) => location.pathname === href;
 
@@ -110,7 +114,7 @@ const Navigation = () => {
 
       {/* Main Content Layer */}
       <div className="relative z-10 transition-colors duration-200">
-        <div className="container mx-auto px-3 sm:px-6 md:px-12 lg:px-16">
+        <div className="container mx-auto px-3 sm:px-6 lg:px-16">
           <div className="flex items-center py-2 sm:py-3 md:py-4 flex-nowrap min-w-0">
             {/* Left: Logo */}
             <div className="flex-shrink-0 flex items-center mr-2 sm:mr-3 md:mr-0 md:flex-1 min-w-0">
@@ -123,7 +127,7 @@ const Navigation = () => {
                   src="/navbar-logo.png"
                   alt="Navbar Logo"
                   className={cn(
-                    "h-4 sm:h-5 md:h-7 max-h-[1rem] sm:max-h-[1.5rem] md:max-h-[2rem] w-auto transition-all duration-300",
+                    "w-[clamp(112px,44vw,188px)] h-auto md:h-7 md:w-auto md:max-h-[2rem] transition-all duration-300",
                     navTheme === "dark" ? "filter invert" : ""
                   )}
                 />
@@ -131,7 +135,7 @@ const Navigation = () => {
             </div>
 
             {/* Center: Nav Links (desktop only) */}
-            <div className="hidden md:flex items-center justify-center gap-8 lg:gap-12 whitespace-nowrap ml-6">
+            <div className="hidden md:flex items-center justify-center gap-5 lg:gap-12 whitespace-nowrap lg:ml-6">
               {links.map((link) => (
                 <Link
                   key={link.href}
@@ -156,7 +160,7 @@ const Navigation = () => {
             </div>
 
             {/* Right: WhatsApp + Theme Toggle (desktop) + Priority Links + Mobile Menu */}
-            <div className="flex-1 flex justify-end items-center gap-0.5 sm:gap-1.5 md:gap-3 flex-nowrap min-w-0">
+            <div className="flex-1 flex justify-end items-center gap-0.5 sm:gap-1.5 lg:gap-3 flex-nowrap md:min-w-fit lg:min-w-0">
               <ThemeToggle className={cn("hidden md:flex", navTheme === "dark" ? "text-white" : "text-black")} />
               <a
                 href={`https://wa.me/917357923414?text=${encodeURIComponent("Hello! I'm interested in your products.")}`}
@@ -176,63 +180,32 @@ const Navigation = () => {
                 WhatsApp
               </a>
 
-              {/* Priority+ links visible on mobile */}
-              <div className="flex md:hidden items-center gap-0.5 sm:gap-1 flex-nowrap flex-shrink min-w-0">
-                {priorityLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    className={cn(
-                      "text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-1 rounded-full transition-all duration-300 whitespace-nowrap flex-shrink-0",
-                      isActive(link.href)
-                        ? navTheme === "dark"
-                          ? "text-white bg-white/10"
-                          : "text-black bg-black/10"
-                        : navTheme === "dark"
-                        ? "text-white/70 hover:text-white hover:bg-white/5"
-                        : "text-black/70 hover:text-black hover:bg-black/5"
-                    )}
-                  >
-                    {link.label}
+              <div className={cn("flex shrink-0 min-[370px]:gap-1", navTheme === "dark" ? "text-white" : "text-black")}>
+                {priorityLinks.map(({ href, label, icon }) => (
+                  <Link key={href} to={href} aria-label={label} onClick={() => setIsOpen(false)}
+                    className="grid size-11 place-items-center transition-opacity active:opacity-60 md:hidden">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+                      {icon}
+                    </svg>
                   </Link>
                 ))}
-              </div>
-
-              {/* Mobile hamburger with "Menu"/"Close" label */}
-              <div className="md:hidden">
-                <button
-                  className={cn(
-                    "flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full transition-all duration-300 border flex-shrink-0",
-                    navTheme === "dark"
-                      ? "border-white/15 hover:bg-white/5"
-                      : "border-black/10 hover:bg-black/5"
-                  )}
-                  onClick={() => setIsOpen(!isOpen)}
-                  aria-label="Toggle menu"
-                >
-                  {isOpen ? (
-                    <X
-                      className={cn(
-                        "h-4 w-4 transition-colors",
-                        navTheme === "dark" ? "text-white" : "text-black"
-                      )}
-                    />
-                  ) : (
-                    <Menu
-                      className={cn(
-                        "h-4 w-4 transition-colors",
-                        navTheme === "dark" ? "text-white" : "text-black"
-                      )}
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "text-xs font-medium tracking-wide",
-                      navTheme === "dark" ? "text-white" : "text-black"
-                    )}
-                  >
-                    {isOpen ? "Close" : "Menu"}
-                  </span>
+                <Dialog open={listOpen} onOpenChange={setListOpen}>
+                  <DialogTrigger aria-label={`Quote bag, saved stones (${saved.length})`} title="View saved stones" onClick={() => setIsOpen(false)}
+                    className="relative grid size-11 place-items-center">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+                      <path d="M4.5 7.5h15L21 21H3L4.5 7.5Z" />
+                      <path d="M8.5 10V6a3.5 3.5 0 0 1 7 0v4" />
+                    </svg>
+                    {saved.length > 0 && <span className="absolute right-0 top-0 min-w-4 bg-accent px-1 text-[10px] font-semibold leading-4 text-accent-foreground">{saved.length}</span>}
+                  </DialogTrigger>
+                  {listOpen && <Suspense fallback={null}><SavedStones close={() => setListOpen(false)} /></Suspense>}
+                </Dialog>
+                <button type="button" aria-label="Toggle menu" aria-expanded={isOpen}
+                  className="grid size-11 place-items-center transition-opacity active:opacity-60 md:hidden"
+                  onClick={() => setIsOpen(open => !open)}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
+                    <path d={isOpen ? "M4 4l16 16M20 4 4 20" : "M2 6h20M2 12h20M2 18h20"} />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -243,22 +216,22 @@ const Navigation = () => {
       {/* Mobile Navigation */}
       {isOpen && (
         <div className={cn(
-          "md:hidden py-4 animate-slide-in backdrop-blur-md border-t",
+          "md:hidden max-h-[75dvh] overflow-y-auto py-3 motion-safe:animate-in motion-safe:fade-in backdrop-blur-xl border-y shadow-xl",
           navTheme === "dark" 
-            ? "bg-black/95 border-white/10 text-white" 
-            : "bg-white/95 border-black/10 text-black"
+            ? "bg-black/90 border-white/15 text-white"
+            : "bg-[#F7F5F3]/90 border-black/15 text-black"
         )}>
-          <div className="flex flex-col gap-4 container px-4 mx-auto">
-            {mobileDropdownLinks.map((link) => (
+          <div className="flex flex-col container px-4 mx-auto">
+            {links.map((link) => (
               <Link
                 key={link.href}
                 to={link.href}
                 onClick={() => setIsOpen(false)}
                 className={cn(
-                  "text-base font-medium transition-colors hover:text-accent py-2",
+                  "flex min-h-12 items-center text-base font-medium transition-colors hover:opacity-70 py-2",
                   isActive(link.href)
-                    ? "text-accent font-semibold"
-                    : "currentColor"
+                    ? "font-semibold"
+                    : "text-inherit"
                 )}
               >
                 {link.label}

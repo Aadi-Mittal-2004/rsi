@@ -1,346 +1,270 @@
-import { useState, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useStoneMarket } from "@/hooks/useStoneMarket";
+import StoneMarketMenu from "@/components/StoneMarketMenu";
+import { displayName, stoneLabel, matchedTerm } from "@/lib/catalogue";
+import ChoiceMenu from "@/components/ChoiceMenu";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { products, Product } from "@/data/products";
-import PageTransition, { staggerContainer, staggerItem } from "@/components/PageTransition";
+import SavedStones from "@/components/SavedStones";
+import { useSavedStones } from "@/hooks/useSavedStones";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import PageTransition from "@/components/PageTransition";
 import SEO from "@/components/SEO";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { products, type Product } from "@/data/products";
+import { APPLICATIONS } from "@/data/seoPages";
+import { startingOffer, type StartingOffer } from "@/lib/startingOffer";
+import { categories, colourFor, colours, matchesSearch, searchRank, matchesUse, patternCode, patternGroups } from "@/lib/catalogue";
+import { absoluteUrl } from "@/lib/seo";
+import { cn } from "@/lib/utils";
+import styles from "./Products.module.css";
 
-const PRODUCTS_PER_PAGE = 16;
+const perPage = 16;
+const materials = [{ id: "", name: "All stone" }, ...categories];
+const collection = products.filter(p => categories.some(category => category.id === p.category));
+const uses = APPLICATIONS.filter(use => collection.some(p => matchesUse(p, use)));
+const useOptions = uses.map(use => ({
+  id: use.slug, name: use.slug === "fireplace" ? "Fireplace surrounds" : use.shortName,
+}));
+const tones = colours.map(colour => ({ id: colour, name: colour }));
+const patternLabels: Record<string, string> = {
+  "wall-cladding": "Stone Panel",
+  "corner-pieces": "Corner Piece",
+  pebbles: "Stone Pebbles",
+};
 
-const Products = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const categoryFromUrl = searchParams.get("category") || "all";
-  const subcategoryFromUrl = searchParams.get("subcategory") || "all";
-  const pageFromUrl = parseInt(searchParams.get("page") || "1", 10);
-  const [selectedCategory, setSelectedCategory] = useState(categoryFromUrl);
-  const [selectedSubcategory, setSelectedSubcategory] = useState(subcategoryFromUrl);
-  const [currentPage, setCurrentPage] = useState(pageFromUrl);
-  
-  useEffect(() => {
-    setSelectedCategory(categoryFromUrl);
-    setSelectedSubcategory(subcategoryFromUrl);
-    setCurrentPage(pageFromUrl);
-  }, [categoryFromUrl, subcategoryFromUrl, pageFromUrl]);
+function Filter({ title, options, value, onChange }: {
+  title: string; options: { id: string; name: string }[]; value: string; onChange: (value: string) => void;
+}) {
+  return (
+    <ChoiceMenu label={title} value={value} onChange={onChange}
+      options={[{ id: "", label: title }, ...options.map(({ id, name }) => ({ id, label: name }))]} />
+  );
+}
 
-  const categories = [
-    { id: "all", name: "All Stones" },
-    // { id: "marble", name: "Marble" }, // Hidden temporarily
-    { id: "sandstone", name: "Sandstone" },
-    { id: "quartzite", name: "Quartzite" },
-    { id: "limestone", name: "Limestone" },
-    { id: "slate", name: "Slate" },
-    { id: "mosaic", name: "Veneer, Patterns & Panels" },
-  ];
+function StoneCard({ market, query, product, offer, sharedPriceBasis, catalogue, eager, saved, toggle }: {
+  market: string;
+  query: string;
+  product: Product;
+  offer: StartingOffer | null;
+  sharedPriceBasis: boolean;
+  catalogue: string;
+  eager: boolean;
+  saved: boolean;
+  toggle: () => void;
+}) {
+  const code = patternCode(product);
+  const name = displayName(product, market);
+  const match = matchedTerm(product, query);
+  const title = code || name.replace(/ (Quartzite|Limestone|Sandstone|Slate)$/, "");
+  const label = code ? patternLabels[product.subcategory] : stoneLabel(product, market);
+  const priceId = `collection-price-${product.id}`;
+  const priceBasisId = `${priceId}-basis`;
+  return (
+    <article className="flex min-w-0 flex-col">
+      <Link to={`/products/${product.id}`} state={{ catalogue }} aria-label={code ? `${label} · ${code}` : name}
+        aria-describedby={offer ? `${priceId} ${priceBasisId}` : !code ? priceId : undefined}
+        className="group flex flex-1 flex-col">
+        <div className="relative flex aspect-[1.22] items-center overflow-hidden bg-[#f7f7f5]">
+          <img src={product.image} alt={code || name} width={800} height={447} loading={eager ? "eager" : "lazy"} decoding="async"
+            className={cn("h-full w-full object-contain mix-blend-multiply motion-safe:transition-transform motion-safe:[transition-duration:800ms] motion-safe:ease-out motion-safe:group-hover:scale-[1.045]",
+              !code && "[scale:1.06]", (product.id === "m1" || product.id === "m2") && "[scale:1.36]")} />
+        </div>
+        <div className="mt-3 text-xs capitalize tracking-wide text-muted-foreground md:mt-4">{label}</div>
+        <h2 className="mb-auto mt-1 text-balance text-[clamp(1.12rem,1.8vw,1.85rem)] leading-tight underline decoration-transparent decoration-1 underline-offset-4 group-hover:decoration-foreground/40 group-focus-visible:decoration-foreground motion-safe:transition-colors motion-safe:duration-300">{title}</h2>
+        {match && !label.endsWith(" · " + match) && match !== name && match !== title && <p className="mt-1 text-xs text-muted-foreground">{match}</p>}
+        {offer ? (
+          <div className="mt-2.5 md:mt-3">
+            <p id={priceId} className="text-sm leading-5 tabular-nums sm:text-base">
+              <span className="text-xs text-muted-foreground sm:text-sm">From</span>{" "}
+              <span className="font-medium">{offer.price}</span>{" "}
+              <span className="whitespace-nowrap text-xs text-muted-foreground sm:text-sm">/ sq ft</span>
+            </p>
+            <p id={priceBasisId} className={sharedPriceBasis ? "sr-only" : "mt-1 text-xs text-muted-foreground"}>{offer.spec}</p>
+          </div>
+        ) : !code && <p id={priceId} className="mt-2.5 text-sm leading-5 text-muted-foreground md:mt-3">Price on request</p>}
+      </Link>
+      <button className="inline-flex min-h-11 items-center gap-1.5 self-start text-[13px] text-muted-foreground hover:text-foreground"
+        aria-label={saved ? `Remove ${code || name} from list` : `Save ${code || name} to list`} aria-pressed={saved} onClick={toggle}>
+        {saved ? <><Check size={15} /> Saved</> : <><Bookmark size={14} strokeWidth={1.5} /> Save to list</>}
+      </button>
+    </article>
+  );
+}
 
-  const marbleSubcategories = [
-    { id: "all", name: "All Marble" },
-    { id: "exotic", name: "Exotic" },
-    { id: "beige", name: "Beige" },
-    { id: "grey", name: "Grey" },
-    { id: "imported-white", name: "Imported White" },
-    { id: "black", name: "Black" },
-    { id: "brown", name: "Brown" },
-    { id: "onyx", name: "Onyx" },
-    { id: "cladding", name: "Cladding" },
-    { id: "makrana", name: "Makrana" },
-  ];
-
-  const mosaicSubcategories = [
-    { id: "all", name: "All" },
-    { id: "pebbles", name: "Pebbles" },
-    { id: "corner-pieces", name: "Corner Pieces" },
-    { id: "wall-cladding", name: "Veneer Panels & Designs" },
-  ];
-
-  const filteredProducts = products.filter((p) => {
-    // Hide marble products temporarily
-    if (p.category === "marble") return false;
-    if (selectedCategory !== "all" && p.category !== selectedCategory) return false;
-    if (selectedCategory === "marble" && selectedSubcategory !== "all" && p.subcategory !== selectedSubcategory) return false;
-    if (selectedCategory === "mosaic" && selectedSubcategory !== "all" && p.subcategory !== selectedSubcategory) return false;
-    return true;
+export default function Products() {
+  const location = useLocation();
+  const { market } = useStoneMarket();
+  const [params, setParams] = useSearchParams();
+  const { saved, toggleSaved } = useSavedStones();
+  const [listOpen, setListOpen] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const category = materials.find(c => c.id === params.get("category")) ?? materials[0];
+  const patterns = category.id === "mosaic";
+  const group = patterns ? patternGroups.find(g => g.id === params.get("subcategory"))?.id : "";
+  const query = params.get("search") || "";
+  const tone = colours.find(c => c === params.get("colour")) || "";
+  const use = !patterns && uses.find(a => a.slug === params.get("use"));
+  const filtered = collection.filter(p => {
+    if (category.id && category.id !== p.category) return false;
+    if (group && p.subcategory !== group) return false;
+    if (query && !matchesSearch(p, query)) return false;
+    if (tone && !colourFor(p).includes(tone)) return false;
+    return !use || matchesUse(p, use);
   });
+  if (query) filtered.sort((a, b) => searchRank(a, query, market) - searchRank(b, query, market));
+  const total = Math.ceil(filtered.length / perPage);
+  const page = Math.max(1, Math.min(total, parseInt(params.get("page") || "1", 10) || 1));
+  const start = (page - 1) * perPage;
+  const shown = filtered.slice(start, start + perPage).map(product => ({ product, offer: startingOffer(product.id) }));
+  const firstOffer = shown.find(({ offer }) => offer)?.offer;
+  const sharedBasis = firstOffer && shown.every(({ offer }) => !offer || offer.spec === firstOffer.spec) ? firstOffer : null;
+  const results = filtered.length;
+  const otherMatches = !results && query ? collection.filter(p => matchesSearch(p, query)).length : 0;
+  const heading = category.id ? category.name : "Stone collection";
 
-  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
-  const safePage = Math.min(currentPage, totalPages || 1);
-  const startIndex = (safePage - 1) * PRODUCTS_PER_PAGE;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + PRODUCTS_PER_PAGE);
-
-  const updateParams = (updates: Record<string, string>) => {
-    const newParams = new URLSearchParams();
-    Object.entries(updates).forEach(([key, value]) => {
-      if (value && value !== "all" && !(key === "page" && value === "1")) {
-        newParams.set(key, value);
-      }
-    });
-    setSearchParams(newParams);
-  };
-
-  const handleCategoryChange = (categoryId: string) => {
-    if (categoryId === "all") {
-      setSearchParams({});
-    } else {
-      updateParams({ category: categoryId });
+  function change(fields: Record<string, string>, replace = false) {
+    const next = new URLSearchParams(params);
+    next.delete("focus");
+    next.delete("page");
+    for (const [key, value] of Object.entries(fields)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
     }
-    setSelectedSubcategory("all");
-    setCurrentPage(1);
-  };
+    setParams(next, { replace });
+  }
 
-  const handleSubcategoryChange = (subId: string) => {
-    updateParams({ category: selectedCategory, subcategory: subId });
-    setCurrentPage(1);
-  };
+  function showPage(n: number) {
+    change({ page: n === 1 ? "" : String(n) });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
 
-  const handlePageChange = (page: number) => {
-    const params: Record<string, string> = { page: String(page) };
-    if (selectedCategory !== "all") params.category = selectedCategory;
-    if (selectedSubcategory !== "all") params.subcategory = selectedSubcategory;
-    updateParams(params);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  useEffect(() => {
+    if (params.get("focus") === "search") input.current?.focus({ preventScroll: true });
+  }, [params]);
 
-  const activeSubcategories = selectedCategory === "marble" ? marbleSubcategories : selectedCategory === "mosaic" ? mosaicSubcategories : null;
+  if (params.get("by") === "use") {
+    return (
+      <main className={cn(styles.theme, styles.page)}>
+        <SEO title="Find stone by use" description="Choose an application to narrow the stone collection." url="/products" />
+        <section className={styles.wrap}>
+          <Link className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground" to="/products"><ChevronLeft size={16} /> All stone</Link>
+          <h1 className="m-0 text-[clamp(2.25rem,4.6vw,4.75rem)] leading-[1.05]">Find stone by use</h1>
+          <p className="mb-7 mt-4 max-w-xl text-muted-foreground md:mb-12">Choose where the stone will be used.</p>
+          <div className="grid grid-cols-2 gap-x-5 md:grid-cols-3 md:gap-x-10 xl:grid-cols-4">
+            {useOptions.map(option => (
+              <Link key={option.id} to={`/products?use=${option.id}`}
+                className={cn(styles.useLink, "group flex min-h-[4.25rem] items-center justify-between gap-1 border-t border-foreground/20 py-3 text-[clamp(1.05rem,2.1vw,1.7rem)] leading-tight hover:border-foreground/50 motion-safe:transition-colors md:min-h-24")}>
+                {option.name}<ArrowRight size={17} strokeWidth={1.5} className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <PageTransition>
-      <SEO 
-        title={selectedCategory === 'all' ? 'Our Premium Stone Collection' : `${categories.find(c => c.id === selectedCategory)?.name || 'Products'} Collection`}
-        description={`Explore our curated collection of ${selectedCategory === 'all' ? 'premium natural stones including quartzite, sandstone, limestone, and slate' : selectedCategory}. Over 150 stones sourced directly from Rajasthan quarries. Request a free quote from Roop Stone Impex.`}
-        keywords={`${selectedCategory}, natural stone, sandstone, quartzite, limestone, slate, Roop Stone Impex, Indian stone, stone tiles, stone cladding`}
-        url="https://www.roopstoneimpex.in/products"
-        structuredData={{
-          "@context": "https://schema.org",
-          "@type": "CollectionPage",
-          "name": "Premium Natural Stone Collection — Roop Stone Impex",
-          "description": "Over 150 premium natural stones including quartzite, sandstone, limestone, and slate. Sourced directly from Rajasthan quarries.",
-          "url": "https://www.roopstoneimpex.in/products",
-          "publisher": {
-            "@type": "Organization",
-            "name": "Roop Stone Impex",
-            "url": "https://www.roopstoneimpex.in"
-          },
-          "mainEntity": {
-            "@type": "ItemList",
-            "itemListElement": filteredProducts.slice(0, 50).map((product, index) => ({
-              "@type": "ListItem",
-              "position": index + 1,
-              "url": `https://www.roopstoneimpex.in/products/${product.id}`,
-              "name": product.name
-            }))
-          }
+      <SEO title={heading} description="Browse Indian natural stone by name, design code, colour and intended use. Compare FOB prices and save your selection for a quote."
+        url="/products" structuredData={{
+          "@context": "https://schema.org", "@type": "CollectionPage", name: heading, url: absoluteUrl("/products"),
+          mainEntity: { "@type": "ItemList", itemListElement: filtered.map((p, i) => ({
+            "@type": "ListItem", position: i + 1, url: absoluteUrl(`/products/${p.id}`), name: p.name,
+          })) },
         }}
-        breadcrumbs={[
-          { name: "Home", url: "https://www.roopstoneimpex.in/" },
-          { name: "Products", url: "https://www.roopstoneimpex.in/products" },
-        ]}
-      />
-    <div className="min-h-screen pt-24 pb-12">
-      <div className="container mx-auto px-4">
-
-        {/* Elegant Header */}
-        <div className="text-center mb-14">
-          <p className="text-xs tracking-[0.35em] uppercase text-accent font-medium mb-4">
-            Curated Stone Collection
-          </p>
-          <h1 className="text-4xl md:text-5xl font-bold mb-5 relative inline-block">
-            Our Products
-            <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-px bg-accent"></span>
-          </h1>
-          <p className="text-muted-foreground text-base max-w-xl mx-auto leading-relaxed">
-            Over 150 premium natural stones, sourced directly from the finest quarries. One destination for every stone you need.
-          </p>
-        </div>
-
-        {/* Category Navigation — elegant underline tabs */}
-        <nav className="relative mb-8">
-          <div className="overflow-x-auto scrollbar-hide -mx-4 px-4 md:mx-0 md:px-0">
-            <div className="flex items-center border-b border-border min-w-max md:justify-center">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  onClick={() => handleCategoryChange(category.id)}
-                  className={`relative px-4 md:px-6 py-3 text-sm tracking-wide transition-colors duration-200 whitespace-nowrap ${
-                    selectedCategory === category.id
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground/70"
-                  }`}
-                >
-                  {category.name}
-                  {selectedCategory === category.id && (
-                    <motion.div
-                      layoutId="category-underline"
-                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </button>
-              ))}
+        breadcrumbs={[{ name: "Home", url: absoluteUrl("/") }, { name: "Products", url: absoluteUrl("/products") }]} />
+      <main className={cn(styles.theme, styles.page)}>
+        <div className={styles.wrap}>
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <h1 className="m-0 text-[clamp(2.4rem,4.6vw,4.75rem)] leading-[1.05]">{heading}</h1>
+            <div className="relative w-full md:w-[39%] lg:max-w-[420px]">
+              <Search className="pointer-events-none absolute left-0 top-3.5" size={19} strokeWidth={1.6} />
+              <input ref={input} type="search" aria-label="Search stone name or design code" value={query}
+                onChange={e => change({ search: e.target.value }, true)} placeholder="Search name, alias or design code"
+                className="h-12 w-full rounded-none border-b border-foreground/45 bg-transparent pl-8 pr-9 text-base placeholder:text-muted-foreground focus:border-foreground focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
+              {query && <button aria-label="Clear search" className="absolute right-0 top-0 grid size-12 place-items-center"
+                onClick={() => { change({ search: "" }, true); input.current?.focus(); }}><X size={18} /></button>}
             </div>
           </div>
-        </nav>
 
-        {selectedCategory === 'mosaic' && <div className="mb-8 border border-border rounded-lg p-5 text-sm leading-relaxed"><h2 className="font-serif text-xl mb-2">Natural stone veneer and custom panels</h2><p className="text-muted-foreground mb-3">Explore veneer designs, decorative panels, pebbles and corners. Our custom range includes rigid natural stone pieces, flexible panels and random/crazy-pattern work. Confirm the construction and dimensions for each selected design.</p><Link to="/thin-stone-veneer" className="text-accent underline underline-offset-4">Compare veneer constructions and custom options</Link></div>}
-        {/* Subcategory Pills — for Marble and Mosaic */}
-        <AnimatePresence>
-          {activeSubcategories && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              className="mb-8"
-            >
-              <div className="flex justify-center px-4">
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {activeSubcategories.map((sub) => (
-                    <button
-                      key={sub.id}
-                      onClick={() => handleSubcategoryChange(sub.id)}
-                      className={`px-4 py-1.5 text-xs tracking-wider uppercase border transition-all duration-300 ${
-                        selectedSubcategory === sub.id
-                          ? "bg-foreground text-background border-foreground"
-                          : "bg-transparent text-muted-foreground border-border hover:border-foreground/40 hover:text-foreground"
-                      }`}
-                    >
-                      {sub.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
+          <nav className="mt-5 grid grid-cols-3 gap-x-1 border-b border-foreground/20 sm:flex sm:flex-wrap sm:gap-x-6 md:mt-6 lg:gap-x-10" aria-label="Stone materials">
+            {materials.map(c => (
+              <button key={c.id} aria-pressed={c.id === category.id}
+                className={cn("min-h-11 border-b-2 text-[13px] transition-colors min-[380px]:text-sm md:min-h-[52px] md:text-base",
+                  c.id === category.id ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}
+                onClick={() => change({ category: c.id, subcategory: "", search: "", ...(c.id === "mosaic" ? { use: "" } : {}) })}>
+                {c.name}
+              </button>
+            ))}
+          </nav>
+
+          {patterns && (!group || group === "wall-cladding") && (
+            <p className="mt-4 text-sm text-muted-foreground">Marble mosaic panels are available. Ask us to confirm the material by design code.</p>
           )}
-        </AnimatePresence>
+          <div className="flex flex-col justify-between gap-3 py-5 sm:flex-row sm:items-center md:py-7">
+            <div className="grid grid-cols-2 gap-2 sm:w-[380px]">
+              {patterns
+                ? <Filter title="All designs" value={group || ""} options={patternGroups} onChange={val => change({ subcategory: val })} />
+                : <Filter title="All uses" value={use?.slug || ""} options={useOptions} onChange={val => change({ use: val })} />}
+              <Filter title="All colours" value={tone} options={tones} onChange={val => change({ colour: val })} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:gap-5">
+              <p aria-live="polite" className="text-muted-foreground">{results} {patterns ? "design" : "stone"}{results === 1 ? "" : "s"}</p>
+              {!patterns && <StoneMarketMenu />}
+              {(query || category.id || tone || use) && <button className="min-h-9 underline underline-offset-4" onClick={() => setParams({})}>Clear all</button>}
+              {(saved.length > 0 || listOpen) && <Dialog open={listOpen} onOpenChange={setListOpen}>
+                <DialogTrigger className="inline-flex min-h-10 items-center gap-1 hover:underline">View list ({saved.length}) <ArrowRight size={15} /></DialogTrigger>
+                {listOpen && <SavedStones close={() => setListOpen(false)} />}
+              </Dialog>}
+            </div>
+          </div>
+          {use && results > 0 && <p className="mb-4 text-sm text-muted-foreground">Ask us to confirm the finish and suitability for {use.name.toLowerCase()}.</p>}
 
-        {/* Results count — minimal */}
-        <div className="flex items-center justify-between mb-8 px-1">
-          <p className="text-xs tracking-wider uppercase text-muted-foreground">
-            {startIndex + 1}–{Math.min(startIndex + PRODUCTS_PER_PAGE, filteredProducts.length)} of {filteredProducts.length} stones
-          </p>
-          {totalPages > 1 && (
-            <p className="text-xs tracking-wider uppercase text-muted-foreground">
-              Page {safePage} / {totalPages}
-            </p>
+          {otherMatches > 0 ? (
+            <section className="py-10 text-center">
+              <h2 className="mb-6 p-0 text-3xl">We found {otherMatches} {otherMatches === 1 ? "match" : "matches"} outside these filters</h2>
+              <Button onClick={() => change({ category: "", subcategory: "", use: "", colour: "" })}>
+                Show {otherMatches === 1 ? "match" : "all matches"} <ArrowRight size={16} />
+              </Button>
+            </section>
+          ) : !results && /marble/i.test(query) ? (
+            <section className="py-10 text-center">
+              <h2 className="mb-4 p-0 text-3xl">Looking for marble mosaic panels?</h2>
+              <p className="mx-auto mb-5 max-w-md text-muted-foreground">Browse Stone Patterns and ask us to confirm the material by design code.</p>
+              <Button asChild>
+                <Link to="/products?category=mosaic&subcategory=wall-cladding">View wall panels <ArrowRight size={16} /></Link>
+              </Button>
+            </section>
+          ) : !results ? (
+            <section className="py-12 text-center">
+              <h2 className="mb-4 p-0 text-3xl">No matching stones</h2>
+              <p className="mx-auto mb-5 max-w-sm text-muted-foreground">Try a shorter name or clear your filters.</p>
+              <Button onClick={() => setParams({})}>Show all stone</Button>
+            </section>
+          ) : (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 md:grid-cols-3 md:gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+              {shown.map(({ product, offer }, index) => (
+                <StoneCard market={market} query={query} key={product.id} product={product} offer={offer} sharedPriceBasis={Boolean(sharedBasis)}
+                  catalogue={location.pathname + location.search}
+                  eager={index < 4} saved={saved.includes(product.id)} toggle={() => toggleSaved(product.id)} />
+              ))}
+            </div>
+          )}
+
+          {total > 1 && (
+            <nav aria-label="Collection pages" className="mt-8 flex flex-wrap items-center justify-center gap-1 border-t border-foreground/20 pt-6">
+              <button disabled={page === 1} className="grid size-9 place-items-center disabled:opacity-30 md:size-11" aria-label="Previous page" onClick={() => showPage(page - 1)}><ChevronLeft size={18} /></button>
+              {Array.from({ length: total }, (_, i) => i + 1).map(n => (
+                <button key={n} aria-current={n === page ? "page" : undefined}
+                  className={cn("h-10 w-7 text-sm min-[385px]:w-9 md:size-11", n === page ? "border-b border-foreground" : "text-muted-foreground hover:text-foreground")}
+                  onClick={() => showPage(n)}>{n}</button>
+              ))}
+              <button disabled={page === total} className="grid size-9 place-items-center disabled:opacity-30 md:size-11" aria-label="Next page" onClick={() => showPage(page + 1)}><ChevronRight size={18} /></button>
+            </nav>
           )}
         </div>
-
-        {/* Products Grid */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${selectedCategory}-${selectedSubcategory}-${safePage}`}
-            initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -15, filter: "blur(4px)" }}
-            transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 md:gap-7"
-          >
-            {paginatedProducts.map((product, index) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.15, delay: index * 0.02 }}
-              >
-                <Link to={`/products/${product.id}`} className="block h-full group">
-                  <div className="overflow-hidden h-full flex flex-col">
-                    {/* Image */}
-                    <div className="relative aspect-[4/5] overflow-hidden bg-muted rounded-sm">
-                      {product.image ? (
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          loading={index < 4 ? "eager" : "lazy"}
-                          decoding="async"
-                          // @ts-ignore - fetchpriority is valid HTML but not in React types yet
-                          fetchpriority={index < 4 ? "high" : "auto"}
-                          width="400"
-                          height="500"
-                          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/30 bg-muted">
-                          <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={0.8}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                        </div>
-                      )}
-
-                      {/* Subtle overlay on hover */}
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-all duration-500" />
-                    </div>
-
-                    {/* Name + tags */}
-                    <div className="pt-3 pb-2">
-                      <h3 className="text-base font-semibold leading-tight tracking-wide text-foreground/70 group-hover:text-accent transition-colors duration-300 line-clamp-2">
-                        {product.name}
-                      </h3>
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {product.properties.slice(0, 2).map((prop, i) => (
-                          <span key={i} className="text-[10px] tracking-wider uppercase text-muted-foreground/70">
-                            {prop}{i < Math.min(product.properties.length, 2) - 1 ? " · " : ""}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Pagination — refined */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-1 mt-14">
-            <button
-              onClick={() => handlePageChange(safePage - 1)}
-              disabled={safePage <= 1}
-              className="p-2 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-              const showPage = page === 1 || page === totalPages || Math.abs(page - safePage) <= 1;
-              const showEllipsis = (page === 2 && safePage > 3) || (page === totalPages - 1 && safePage < totalPages - 2);
-              
-              if (!showPage && !showEllipsis) return null;
-              if (showEllipsis && !showPage) {
-                return <span key={page} className="px-1 text-muted-foreground/50 text-xs">···</span>;
-              }
-              
-              return (
-                <button
-                  key={page}
-                  onClick={() => handlePageChange(page)}
-                  className={`w-8 h-8 text-xs tracking-wider transition-all duration-200 ${
-                    page === safePage
-                      ? "text-foreground border-b-2 border-accent font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {page}
-                </button>
-              );
-            })}
-            
-            <button
-              onClick={() => handlePageChange(safePage + 1)}
-              disabled={safePage >= totalPages}
-              className="p-2 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-
-      </div>
-    </div>
+      </main>
     </PageTransition>
   );
-};
-
-export default Products;
+}

@@ -1,3 +1,5 @@
+import { displayName } from '@/lib/catalogue';
+import { useStoneMarket } from '@/hooks/useStoneMarket';
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -33,6 +35,7 @@ function getLowestPrice(productId: string): number | null {
 }
 
 const ExportToCountry = () => {
+  const { market } = useStoneMarket();
   const { slug } = useParams<{ slug: string }>();
 
   const pageData = useMemo(() => {
@@ -158,9 +161,9 @@ const ExportToCountry = () => {
                   const price = getLowestPrice(p.id);
                   return (
                     <Link key={p.id} to={`/products/${p.id}`} className="group border border-border rounded-lg overflow-hidden hover:border-accent/40 transition-all">
-                      {p.image && <img src={p.image} alt={p.name} className="w-full h-36 object-cover" />}
+                      {p.image && <img src={p.image} alt={displayName(p, market)} className="w-full h-36 object-cover" />}
                       <div className="p-3">
-                        <p className="text-sm font-medium group-hover:text-accent transition-colors">{p.name}</p>
+                        <p className="text-sm font-medium group-hover:text-accent transition-colors">{displayName(p, market)}</p>
                         {price && <p className="text-xs text-accent mt-1">From {formatUSD(price)}/ft²</p>}
                       </div>
                     </Link>
@@ -184,7 +187,7 @@ const ExportToCountry = () => {
                 {pricingRows.map((row, i) => (
                   <Link key={row.product.id} to={`/products/${row.product.id}`}
                     className={cn('grid grid-cols-3 px-4 py-3 hover:bg-muted/40 transition-colors', i % 2 === 0 ? 'bg-muted/20' : '')}>
-                    <span className="text-sm font-medium">{row.product.name}</span>
+                    <span className="text-sm font-medium">{displayName(row.product, market)}</span>
                     <span className="text-sm text-center tabular-nums">{formatUSD(row.price!)}/ft²</span>
                     <span className="text-sm text-center tabular-nums text-green-600 dark:text-green-400">{formatUSD(Math.ceil(row.price! * (1 - FULL_CONTAINER_DISCOUNT) * 100) / 100)}/ft²</span>
                   </Link>
@@ -201,8 +204,8 @@ const ExportToCountry = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
               {categoryProducts.map(p => (
                 <Link key={p.id} to={`/products/${p.id}`} className="group border border-border rounded-lg overflow-hidden hover:border-accent/40 transition-all">
-                  {p.image ? <img src={p.image} alt={p.name} className="w-full h-24 object-cover" /> : <div className="w-full h-24 bg-muted/50 flex items-center justify-center text-muted-foreground text-xs">No image</div>}
-                  <div className="p-2"><p className="text-[11px] font-medium truncate group-hover:text-accent transition-colors">{p.name}</p></div>
+                  {p.image ? <img src={p.image} alt={displayName(p, market)} className="w-full h-24 object-cover" /> : <div className="w-full h-24 bg-muted/50 flex items-center justify-center text-muted-foreground text-xs">No image</div>}
+                  <div className="p-2"><p className="text-[11px] font-medium truncate group-hover:text-accent transition-colors">{displayName(p, market)}</p></div>
                 </Link>
               ))}
             </div>

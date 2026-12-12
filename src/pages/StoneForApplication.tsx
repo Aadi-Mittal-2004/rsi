@@ -1,3 +1,5 @@
+import { displayName } from '@/lib/catalogue';
+import { useStoneMarket } from '@/hooks/useStoneMarket';
 import { useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -16,6 +18,7 @@ import { buildProductPageStructuredData } from '@/lib/productStructuredData';
 import { cn } from '@/lib/utils';
 
 const StoneForApplication = () => {
+  const { market } = useStoneMarket();
   const { slug } = useParams<{ slug: string }>();
 
   const pageData = useMemo(() => {
@@ -39,7 +42,8 @@ const StoneForApplication = () => {
     );
   }
 
-  const { product, application } = pageData;
+  const { application } = pageData;
+  const product = { ...pageData.product, name: displayName(pageData.product, market) };
   const finishes = getStoneFinishes(product.id, product.category);
   const formats = getStoneFormats(product.id, product.category);
   const specs = getSpecsForStone(product.id, product.category);
@@ -222,9 +226,9 @@ const StoneForApplication = () => {
                   const rSlug = `${p.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}-for-${application.slug}`;
                   return (
                     <Link key={p.id} to={`/stone/${rSlug}`} className="group border border-border rounded-lg overflow-hidden hover:border-accent/40 transition-all">
-                      {p.image && <img src={p.image} alt={p.name} className="w-full h-28 object-cover" />}
+                      {p.image && <img src={p.image} alt={displayName(p, market)} className="w-full h-28 object-cover" />}
                       <div className="p-2.5">
-                        <p className="text-xs font-medium truncate group-hover:text-accent transition-colors">{p.name}</p>
+                        <p className="text-xs font-medium truncate group-hover:text-accent transition-colors">{displayName(p, market)}</p>
                         <p className="text-[10px] text-muted-foreground capitalize">{p.category}</p>
                       </div>
                     </Link>

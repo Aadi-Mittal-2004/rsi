@@ -321,7 +321,7 @@ All colors MUST be HSL.
   .btn-whatsapp-anim {
     transition: all 0.3s ease;
     border-color: rgba(37, 211, 102, 0.5) !important;
-    color: rgba(37, 211, 102, 0.9) !important;
+    color: var(--whatsapp-text, rgba(37, 211, 102, 0.9)) !important;
   }
 
   .btn-whatsapp-anim:hover {

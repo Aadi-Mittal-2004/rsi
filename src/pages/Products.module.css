@@ -1,0 +1,49 @@
+/* Use the site palette while keeping collection typography local. */
+.theme {
+  color-scheme: light;
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--background));
+}
+
+:global(.dark) .theme {
+  color-scheme: dark;
+}
+
+.theme :is(h1, h2), .useLink {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+}
+
+.theme :is(h1, h2) {
+  letter-spacing: -.028em;
+  padding: 0;
+  text-wrap: balance;
+}
+
+.page {
+  --header: 80px;
+  --gutter: clamp(20px, 5.25vw, 92px);
+  min-height: 75vh;
+  padding-top: calc(var(--banner-height, 0px) + var(--header) + clamp(24px, 3.4vw, 56px));
+  padding-bottom: clamp(56px, 7vw, 120px);
+  transition: padding-top .3s;
+}
+
+.wrap {
+  width: min(calc(100% - 2 * var(--gutter)), 1440px);
+  margin-inline: auto;
+}
+
+@media (max-width: 1023px) {
+  .page { --header: 68px; }
+}
+@media (max-width: 540px) {
+  .page { --header: 62px; --gutter: 18px; }
+}
+@media (max-width: 360px) {
+  .page { --gutter: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page { transition: none; }
+}

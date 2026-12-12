@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useMatch, Navigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import Index from "./pages/Index";
 import Navigation from "./components/Navigation";
@@ -67,6 +67,14 @@ const AnimatedRoutes = () => {
   );
 };
 
+const SitewideContactActions = () => {
+  const productPage = useMatch("/products/:id");
+  const quotePage = useMatch("/contact");
+  const { state } = useLocation();
+  if (productPage || (quotePage && state?.productRequest)) return null;
+  return <><StickyCTABar /><WhatsAppButton /></>;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -81,15 +89,14 @@ const App = () => (
             // yandex: "your-yandex-verification-code",
           }}
         />
-        <ScrollToTop />
         <UrgencyBanner />
         <Navigation />
         <Suspense fallback={<main className="min-h-screen pt-32 px-4" aria-busy="true"><p role="status" className="text-center text-sm text-muted-foreground">Loading…</p></main>}>
+          <ScrollToTop />
           <AnimatedRoutes />
         </Suspense>
         <Footer />
-        <StickyCTABar />
-        <WhatsAppButton />
+        <SitewideContactActions />
         <ExitIntentPopup />
       </BrowserRouter>
     </TooltipProvider>
